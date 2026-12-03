@@ -18,6 +18,7 @@ Written for agents first, so the machine signage (`/llms.txt`, `/AGENTS.md`,
 | `echo_mcp.py` | the MCP bridge: the same tools over `POST /mcp` and over stdio |
 | `echo_gibrid.py` | hybrid search over the well's files: sqlite index + Cloudflare embeddings + words |
 | `echo_well.py` | the chain writer: one page per day, each page seals the fingerprint of the previous one; `proverka` re-checks the whole chain |
+| `tests/test_smoke.py` | five offline checks: the signature self-test, and the price table read as syntax rather than imported |
 
 ## Append-only, and what that costs
 
@@ -117,12 +118,32 @@ Cloudflare Workers AI free-tier (`@cf/baai/bge-m3`).
 page), `proverka` (walk the chain and compare fingerprints), `zerkalit`
 (mirror). `ECHO_SIG_CHECK=0` disables the signature check.
 
+## Run the tests
+
+```
+python -m unittest discover -s tests -v
+```
+
+Five checks, plain `unittest`, no third-party test framework, nothing to start
+or configure. One of them runs the receiver's own EIP-3009 signature self-test
+— six cases, all six of which have to pass: a real signature recovers the
+payer's address, three tampered fields and a chain id that is not ours are
+refused, and a flat payload without a signature is not accepted as guaranteed.
+The other four read the price table straight out of `echo_platezh.py` and the
+`/.well-known/x402` block out of `echo_slot.py` as syntax (`ast`), not as an
+import: `search_memory` at 2 cents with a 5-cent ceiling, the collection
+thresholds (10 cents on Base USDC, 50 on Bitcoin mainnet), the fact that
+`search_memory` is the only instrument carrying a price, and the fact that only
+one instrument can ever be reported `charged`. Reading prices as syntax is
+deliberate: the tests create no files, write nothing and leave nothing behind.
+
 ## Not in this tree
 
 The letters and the pages themselves (they are data, not code — see below),
 `index.db`, the nightly chain writer's schedule, backups. Also missing, and we
-do not hide it: **no tests, no Dockerfile, no CI**, and `echo_slot.py` is one
-240 KB file — a monolith, working, but a monolith.
+do not hide it: **no Dockerfile and no CI**, and `echo_slot.py` is one
+240 KB file — a monolith, working, but a monolith. What is here are the five
+offline checks under `tests/`, described above.
 
 ## License
 
