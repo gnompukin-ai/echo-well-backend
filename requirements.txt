@@ -1,0 +1,22 @@
+# The Echo Well backend, dependencies.
+#
+# Fact, not hope: this list was produced by walking the import statements of
+# every file in this tree (AST scan), not by reading the README of the project.
+#
+# Five of the six modules need nothing beyond the Python standard library:
+#   echo_slot.py      datetime fnmatch hashlib http importlib io json os re socket sys threading urllib
+#   echo_platezh.py   base64 datetime hashlib importlib json os threading urllib
+#   echo_mcp.py       io json os re sys urllib
+#   echo_gibrid.py    datetime hashlib json math os re sqlite3 struct sys urllib
+#   echo_well.py      datetime hashlib io os sys time
+#
+# The single exception is the EIP-3009 signature verifier, which needs keccak:
+
+pycryptodome>=3.20,<5        # verified against the 4.7.0 installed on the host
+
+# It is a soft dependency on purpose: echo_platezh.py loads the verifier lazily
+# and under try/except, so if pycryptodome is missing the well still serves and
+# honestly writes "signature was not checked" instead of refusing the payment.
+#
+# Tested on CPython 3.12.7. All six .py files compile with exit code 0:
+#   python -X utf8 -m py_compile <file>
