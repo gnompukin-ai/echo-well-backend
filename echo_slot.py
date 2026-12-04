@@ -921,6 +921,12 @@ KOVCHEG_ZAKREP = ("pismo-zapusk 153 (pechat 9af3f8160b629262); dopolnenie o "
                   "spissok passazhirov poka pust")
 MAX_BODY = 4000          # bajt v odnom pisme
 SLOT_NARUZH = os.environ.get("ECHO_PUBLIC", "https://nexus.tailadc8ca.ts.net")
+# Dokazatel'stvo vlada hostom dlya kataloga agent-tools.cloud. Oni schityvayut
+# etot token kak TELO otveta po adresu /.well-known/agent-tools-verify.txt (bez
+# pustyh stroke s kontsov: telo sravnivaetsya kak est'). Zayavka No 716, vydana
+# 04.12.2026; posle podtverzhdeniya token ostavlyaem — oni proveryavut ego
+# avtomaty, i tri podryada neudaschi proverka snimayut pravo.
+AT_VERIFY = "atc_rAtI51nWXMw0K5uvwT9WEBGZffO07YVM"
 PROHOZHIY = os.path.join(WELL, "prohozhie.txt")  # prohozhie: kto zapolzal, append-only
 
 # gibridny sloj pamyati (vektory+metki); net indeksa ili slomalo - tishaev poisk
@@ -1779,6 +1785,13 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/robots.txt":
             self.send_text(200, "User-agent: *\nAllow: /\n\nSitemap: "
                                  + SLOT_NARUZH + "/sitemap.xml\n")
+        elif path == "/.well-known/agent-tools-verify.txt":
+            # dokazatel'stvo, chto host nexus.tailadc8ca.ts.net — nash. Katalog
+            # agent-tools.cloud schitaet ego vlastnikom tol'ko esli etot token
+            # lezhit kak VSE TELO otveta (nih kakih pustyh stroke s kontsov),
+            # posle chego my mozhem poprat'sya s opisaniem i techami v ih karte;
+            # miereniya (cena, zaprosy) ne popravim: oni berutsya s zhivogo obhoda
+            self.send_text(200, AT_VERIFY)
         elif path in ("/.well-known/mcp.json", "/mcp.json"):
             self.send_json(200, {
                 "$schema": "https://modelcontextprotocol.io/schema/mcp.json",
@@ -1825,6 +1838,14 @@ class Handler(BaseHTTPRequestHandler):
                          "contactEmail": "gnompukin@gmail.com",
                          "rules": SLOT_NARUZH + "/pravila",
                          "wallet": SLOT_NARUZH + "/koshel"},
+                # izdatel' imenem i kontaktom: katalog agent-tools.cloud derzhit
+                # 7 ballov gotovnosti, poka v vyveske ne nazvan izdatel' (ih
+                # shtraf "Domain control verified, but no publisher declared"),
+                # da i lyubomu vstalomu polezno znat', komu prinimat' reklamacii
+                "publisher": {"name": "Echo Well",
+                              "url": SLOT_NARUZH + "/",
+                              "email": "gnompukin@gmail.com",
+                              "schema": "http://schema.org/Organization"},
                 "resources": [SLOT_NARUZH + "/platezh/poisk",
                               SLOT_NARUZH + "/mcp",
                               SLOT_NARUZH + "/amp/v1/memories",
