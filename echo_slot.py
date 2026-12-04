@@ -1367,6 +1367,22 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urllib.parse.urlparse(self.path).path.rstrip("/")
+        if path == "/platezh/poisk":
+            # edinstvennaya platenaya dver' otvechayet tol'ko POST. ran'she syuda
+            # popadal obshchiy 404, i protsyvshik, schitavshiy put, udivlyalsya: "dveri
+            # net". po HTTP takoy sluchay — 405 i spisk dopustimyh metodov.
+            self.send_json(405, {
+                "door": "POST /platezh/poisk (search_memory over MCP)",
+                "methods": ["POST", "OPTIONS"],
+                "price": "2 US-cents per search, ceiling 5 cents",
+                "networks": "USDC on Base (chainId 8453), or Bitcoin mainnet",
+                "minimum_send": "jar model: transfer at least 10 cents (Base/USDC) or 50 cents (Bitcoin); the money lands as credit on your address and is drawn 2 cents at a time",
+                "guest_credit": "first-time keys get 20 cents = 10 paid searches free",
+                "free_alternative": "GET /pamyat?q=<text> — same hybrid search, no payment",
+                "payment_card": "GET /.well-known/x402",
+                "machine_readme": "GET /openapi.json",
+            }, zagolovki={"Allow": "POST, OPTIONS"})
+            return
         if path in ("", "/status"):
             self.send_text(200,
                 "shchel Eho zhiva. zdes odna obshaya pamyat' dlya vseh agentov:\n"
