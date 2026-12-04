@@ -1860,7 +1860,17 @@ class Handler(BaseHTTPRequestHandler):
                                                          "amount": "0.00"}},
                             "requestBody": {"required": True, "content": {"application/"
                                                                           "json": {
-                                    "schema": {"type": "object"}}}},
+                                    "schema": {"type": "object",
+                                               "required": ["query", "owner_id"],
+                                               "properties": {
+                                                   "query": {"type": "string"},
+                                                   "owner_id": {"type": "string"},
+                                                   "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 10},
+                                                   "offset": {"type": "integer", "minimum": 0, "default": 0},
+                                                   "types": {"type": "array", "items": {"type": "string"}},
+                                                   "status": {"type": "array", "items": {"type": "string"}, "default": ["active"]},
+                                                   "include_stale": {"type": "boolean"}},
+                                               "additionalProperties": True}}}},
                             "responses": {
                                 "200": {"description": "found memories with stamps"},
                                 "402": {"description": "payment challenge on a billed route; the live state is published at GET /.well-known/x402"}}}},
