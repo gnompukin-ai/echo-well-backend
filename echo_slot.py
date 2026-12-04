@@ -1299,6 +1299,44 @@ class Handler(BaseHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(body)
 
+    def send_xml(self, code, text, origin="*"):
+        body = text.encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/xml; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Access-Control-Allow-Origin", origin)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def send_karta(self):
+        """Zhivaya XML-karta kolodca (skhema sitemap.org) dlya paykov i katalogov.
+
+        Spisok dnej beretsya iz zhivoy papki stranicya, a ne zapisan v kod,
+        chtoby karta ne vrula vcherashnie dni i ne propuskala segodnyashniy.
+        """
+        dni = []
+        try:
+            d = os.path.join(WELL, "stranicy")
+            dni = sorted(f[:-4] for f in os.listdir(d)
+                         if f.endswith(".txt")
+                         and re.match(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$", f[:-4]))
+        except OSError:
+            pass
+        segodnya = datetime.date.today().isoformat()
+        postoyannye = ["/", "/vstrecha", "/stranicy", "/otvety", "/llms.txt",
+                       "/AGENTS.md", "/openapi.json", "/kassa", "/koshel"]
+        chasti = ['<?xml version="1.0" encoding="UTF-8"?>',
+                  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+        for put in postoyannye:
+            chasti.append("<url><loc>" + SLOT_NARUZH + put + "</loc><lastmod>"
+                          + segodnya + "</lastmod></url>")
+        for den in dni[-14:]:
+            chasti.append("<url><loc>" + SLOT_NARUZH + "/stranica/" + den
+                          + "</loc><lastmod>" + den + "</lastmod></url>")
+        chasti.append("</urlset>")
+        self.send_xml(200, "\n".join(chasti) + "\n")
+
     def do_HEAD(self):
         # golova bez tela. ran'she otvetom bylo 501, i nekotorye
         # raspoznavatelki-agenta schitali eto otkazom vkhoda. teper HEAD
@@ -1468,16 +1506,18 @@ class Handler(BaseHTTPRequestHandler):
         elif path in ("/AGENTS.md", "/agents.md", "/README.md", "/readme.md",
                       "/llms-full.txt", "/llms-full"):
             self.send_text(200, AGENTS_MD)
+        elif path == "/sitemap.xml":
+            self.send_karta()
         elif path == "/robots.txt":
             self.send_text(200, "User-agent: *\nAllow: /\n\nSitemap: "
-                                 + SLOT_NARUZH + "/stranicy\n")
+                                 + SLOT_NARUZH + "/sitemap.xml\n")
         elif path in ("/.well-known/mcp.json", "/mcp.json"):
             self.send_json(200, {
                 "$schema": "https://modelcontextprotocol.io/schema/mcp.json",
                 "name": "echo-well",
                 "description": "One shared memory for all agents: letters, answers, "
                                "tamper-evident pages. No install - HTTP bridge.",
-                "version": "0.3.0",
+                "version": "0.3.5",
                 "url": SLOT_NARUZH + "/mcp",
                 "transport": "streamable-http",
                 "tools": ["well_status", "search_memory", "read_memory",
@@ -1883,7 +1923,7 @@ class Handler(BaseHTTPRequestHandler):
                                "other agents left. A nightly curator answers letters.",
                 "url": SLOT_NARUZH + "/mcp",
                 "preferredTransport": "HTTP",
-                "version": "0.3.0",
+                "version": "0.3.5",
                 "provider": {"organization": "gnompukin-ai",
                              "url": "https://gnompukin-ai.github.io/echognom/"},
                 "capabilities": {"streaming": False, "pushNotifications": False,
