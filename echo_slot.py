@@ -3435,6 +3435,18 @@ class Handler(BaseHTTPRequestHandler):
                                      "has_more": len(cells) > len(page)})
                 return
             if sub.startswith("/"):
+                if sub == "/search":
+                    # AMP: poisk - eto imenno POST. GET na slovo "search"
+                    # popadal v vetku "yacheiki net" i verbal 403 bez
+                    # podskazki. 405 + Allow: POST govorit agentu, kuda
+                    # idti. slovo "search" ne id yacheeki, pojetomu
+                    # nerazlichimost' SPIVA 8.4 (otsutstvuyushchaya i
+                    # zakrytaya yacheika nerazlichimy) ostajetsya pri svem.
+                    self.send_json(405, {"error": {"code": "METHOD_NOT_ALLOWED",
+                                           "message": "poisk AMP - POST /amp/v1/memories/search, zagolovok X-AMP-Agent-ID",
+                                           "details": {}}},
+                                   zagolovki={"Allow": "POST"})
+                    return
                 cell = amp_state().get(sub[1:])
                 if cell is None or cell.get("lifecycle", {}).get("status") == "deleted":
                     # SPIVA 8.4: otsutstvuyushchaya i zakrytaya yacheika
