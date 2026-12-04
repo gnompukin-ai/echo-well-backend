@@ -1816,6 +1816,18 @@ class Handler(BaseHTTPRequestHandler):
                                                        "the body carries error.data and "
                                                        "_meta['x402/payment']"}}}},
                     "/amp/v1/memories": {
+                        "get": {
+                            "summary": "AMP: read the newest memory cells; free, no key, no header needed",
+                            "operationId": "amp_list",
+                            "description": "Free tail of the AMP shelf: the newest cells that are not deleted, oldest first inside the page. The same door answers /amp/v1/memories/query. Nothing here is billed: reading the well costs nothing, only asking it a question costs 2 cents.",
+                            "parameters": [
+                                {"in": "query", "name": "owner_id", "required": False, "description": "filter by owner; without it you get the whole public tail", "schema": {"type": "string"}},
+                                {"in": "query", "name": "type", "required": False, "description": "filter by AMP cell type, for example semantic", "schema": {"type": "string"}},
+                                {"in": "query", "name": "limit", "required": False, "description": "how many newest cells to return; default 20, clamped to 1..100", "schema": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20}}],
+                            "security": [],
+                            "x-payment-info": {"protocols": ["x402"], "status": "free", "price": {"mode": "fixed", "currency": "USD", "amount": "0.00"}},
+                            "responses": {
+                                "200": {"description": "body carries results, returned and has_more; deleted cells are skipped, the page is the newest tail by created_at"}}},
                         "post": {
                             "summary": "AMP: store a memory cell (lands in the well as "
                                        "a letter with a receipt)",
