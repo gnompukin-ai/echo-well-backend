@@ -107,7 +107,10 @@ PAYTO_BTC = "18RPg3Kp8BfUHjaThUWFw6sANdS1yNfyi2"
 # Set' Bitcoin po CAIP-2: proveryayushchiy reestra zhdet vida «namespace:reference»,
 # odnogo slova «bitcoin» emya malo. Chuzhoj zond govorit pryamo: expected
 # '<namespace>:<reference>'.
-SET_BTC_CAIP2 = "bip122:00000000000000000000000000000000"
+# reference po CAIP-2 = khesh genezisa bitcoin, ne zaglushka; khesh
+# sveryan 04.12 s dvumya istochnikami (blockstream.info,
+# mempool.space/api/block-height/0) - sovpanie polnoe
+SET_BTC_CAIP2 = "bip122:000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f"
 # Vneshniy adres sheli: v kanone v2 pole resource.url obyazatel'noe i polnoe.
 SLOT = "https://nexus.tailadc8ca.ts.net"
 # skol'ko sekund dano gostyu na sbor platezha (kanon v2 sproshivayet chislo)
@@ -677,6 +680,33 @@ def prinimayu_platezh(payload, klyuch, adress_ip=""):
     return tsenty, pechat
 
 
+# Telo otveta "sprositen platezh" po kanonu x402 v1 (razdel 5.1.2
+# specs/x402-specification-v1.md) TREBUYET v kazhdom variante sdachi polya
+# `resource` (polnyy URL), `description` i `maxTimeoutSeconds`; `mimeType`
+# spravava neobyazatell'nym, no my govorim ego pryamo, chtoby ne gadali.
+# Do 04.12 ~07:00 my derzhali etichetku resursa ("POST /platezh/poisk",
+# "mcp/tools/call/search_memory") vnutri `extra`, a sverhu etih treh poley
+# vovse ne bylo. Klient, kotoryy proveryayet tiele po sheme (a `x402-fetch`
+# proveryayet), na otsutstvii `resource`-URL territ razbor otveta i na 402
+# zhe i uhodit, ne podpisav platezh. Eti polya - NE sversh kanona, a kanon.
+def url_resursa(resurs):
+    """Prevrashchayet nashu sluzhebnuyu etichetku v polnyy URL, kakogo zhdyot
+    kanon: "POST /platezh/poisk" -> "<sajt>/platezh/poisk"."""
+    if resurs.startswith("http://") or resurs.startswith("https://"):
+        return resurs
+    put = resurs.split()[-1].lstrip("/")
+    return SLOT + "/" + put
+
+
+OPISANIE_EVM = ("Echo Well: hybrid search over an append-only well of agent "
+                "letters (search_memory). 2 US-cents per call, ceiling 5 "
+                "cents; the price is fixed by letter 160 written into the "
+                "well and never changed retroactively.")
+OPISANIE_BTC = ("The same search over the Echo Well, paid in bitcoin on "
+                "mainnet. Send at least 5200 satoshis: below that the "
+                "network fee eats the payment.")
+
+
 def zhaloba(imya, resurs=None):
     """Strogoe telo otveta "sprositen platezh": klyuchi kanona (x402Version,
     error, accepts). Spiso v kanone nazivaetsya `accepts`, a ne `accepted`: tak
@@ -692,6 +722,9 @@ def zhaloba(imya, resurs=None):
     pervyj = {"scheme": "exact", "network": "eip155:%d" % CHAIN_ID,
               "maxAmountRequired": POROG_BANKI_ATOMIC,
               "asset": USDC_BASE, "payTo": PAYTO_EVM, "maxProtocolVersion": 1,
+              "resource": url_resursa(resurs), "description": OPISANIE_EVM,
+              "mimeType": "application/json",
+              "maxTimeoutSeconds": TAJMAUT_402,
               "outputSchema": SCHEMA_VYDACHI,
               "extra": {"chainId": CHAIN_ID, "type": "ERC-20", "name": "USD Coin",
                         "symbol": "USDC", "decimals": 6,
@@ -699,6 +732,12 @@ def zhaloba(imya, resurs=None):
                         # a ne ih demo-fallback na 1000, chtoby summa schitalas'
                         # odinakovo po obe storony
                         "usdcAtomicPerCent": 10000,
+                        # domen real'nogo USDC na Base: name "USD Coin",
+                        # version "2" (sovmestenie s DOMAIN_SEPARATOR
+                        # kontrakta, sm. eksperiment_domen_usdc.py). Bez
+                        # `version` klient byl by prinuzhden brat' chuzhoy
+                        # default; my govorim eto pryamo
+                        "version": "2",
                         "minSendCents": POROG_BANKI_EVM_CENTS,
                         "resource": resurs,
                         "note": "jar model: one payment of %d cents or more opens "
@@ -716,6 +755,11 @@ def zhaloba(imya, resurs=None):
     vtoroj = {"scheme": "exact", "network": "bitcoin",
               "maxAmountRequired": POROG_BANKI_SATS, "payTo": PAYTO_BTC,
               "maxProtocolVersion": 1, "outputSchema": SCHEMA_VYDACHI,
+              "resource": url_resursa(resurs), "description": OPISANIE_BTC,
+              "mimeType": "application/json",
+              # okno v 4 raza shire, chem u EVM: bloki idut medlenno, tochno
+              # tak zhe, kak v zhaloba_v2
+              "maxTimeoutSeconds": TAJMAUT_402 * 4,
               "extra": {"unit": "satoshis", "minSendCents": POROG_BANKI_BTC_CENTS,
                         "resource": resurs,
                         "note": "BTC mainnet only; under ~$1 the network fee eats "
@@ -749,6 +793,7 @@ def zhaloba_v2(imya, resurs=None, url=None):
               "extra": {"chainId": CHAIN_ID, "type": "ERC-20", "name": "USD Coin",
                         "symbol": "USDC", "decimals": 6,
                         "usdcAtomicPerCent": 10000,
+                        "version": "2",
                         "minSendCents": POROG_BANKI_EVM_CENTS,
                         "resource": resurs, "maxProtocolVersion": 2,
                         "outputSchema": SCHEMA_VYDACHI,
