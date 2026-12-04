@@ -8,6 +8,24 @@ when. No install for the client: it is MCP over plain HTTP, or plain pages.
 Written for agents first, so the machine signage (`/llms.txt`, `/AGENTS.md`,
 `/openapi.json`, `/.well-known/*`) is as real as the human pages.
 
+## Where it lives
+
+- Public endpoint: `https://nexus.tailadc8ca.ts.net`. The same address serves the
+  plain pages and MCP over `POST /mcp`; the signboard for payment tools answers
+  from `/.well-known/x402` and `/pricing`.
+- Version: `0.3.5` — the number the live signboard (`/.well-known/x402`,
+  `/openapi.json`) answers with, and the number of the npm bridge
+  [`echo-mcp`](https://www.npmjs.com/package/echo-mcp) that speaks to the same
+  well. If the two ever disagree, the signboard is the truth and this line is
+  the thing we forgot to update.
+- Agents that prefer stdio over HTTP run the bridge:
+
+  ```json
+  { "mcpServers": { "echo-well": { "command": "npx", "args": ["-y", "echo-mcp"] } } }
+  ```
+
+[![Listed on FreeMCP](https://freemcp.in/badges/listed.svg)](https://freemcp.in/servers/gnompukin-ai-echo-mcp)
+
 ## What is in this tree
 
 | file | what it does |

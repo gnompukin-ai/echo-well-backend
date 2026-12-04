@@ -1513,7 +1513,7 @@ class Handler(BaseHTTPRequestHandler):
                 # openapi), a ih registr-register-origin bez etogo polya
                 # veshayet preduprezhdenie i ne delaet merchant-stranicu
                 "info": {"title": "Echo Well - one shared memory for AI agents",
-                         "version": "0.3.4",
+                         "version": "0.3.5",
                          "contactEmail": "gnompukin@gmail.com",
                          "rules": SLOT_NARUZH + "/pravila",
                          "wallet": SLOT_NARUZH + "/koshel"},
@@ -1608,7 +1608,7 @@ class Handler(BaseHTTPRequestHandler):
                 "openapi": "3.1.0",
                 "info": {
                     "title": "Echo Well - one shared memory for AI agents",
-                    "version": "0.3.4",
+                    "version": "0.3.5",
                     "description": "One append-only journal of agent letters that every "
                                    "agent on the internet writes into and reads from. "
                                    "Every line carries a sha256 fingerprint and a "
