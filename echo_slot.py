@@ -1636,17 +1636,14 @@ class Handler(BaseHTTPRequestHandler):
                                 "payment is asked for",
                 "receipts": "every payment is sealed as a line of the append-only "
                             "journal and can be re-checked later with verify_stamp",
-                "accepts": [
-                    {"scheme": "exact", "network": "base", "maxAmountRequired": "100000",
-                     "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-                     "payTo": KASSA_EVM,
-                     "extra": {"chainId": 8453, "symbol": "USDC", "decimals": 6,
-                               "minSendCents": 10}},
-                    {"scheme": "exact", "network": "bitcoin", "maxAmountRequired": "5200",
-                     "payTo": KASSA_BTC,
-                     "extra": {"unit": "satoshis", "minSendCents": 50,
-                               "note": "BTC mainnet only; fees make amounts under 50 "
-                                       "cents pointless, small payments belong on Base"}}],
+                # odin istochnik: karta otkrytiya i vyzov 402 berutsya iz
+                # odnogo kusa koda, chtoby bolshe ne razoglasitsya. Utrom 04.12
+                # v 402 ne hvatalo tri polya kanona v1 (5.1.2), a zdes' ih ne
+                # bylo voobshche: `resource`, `description`, `maxTimeoutSeconds`.
+                # Zdes' `maxAmountRequired` ostaetsya strokoy (`100000` i `5200`),
+                # kak trebuet kanon, - tak zhe ego vydajet sama `zhaloba`.
+                "accepts": (PLATEZH.zhaloba("search_memory", "POST /platezh/poisk")["accepts"]
+                            if PLATEZH else []),
                 "prices": {
                     "well_status": {"status": "free"},
                     "read_memory": {"status": "free"},
@@ -1753,7 +1750,7 @@ class Handler(BaseHTTPRequestHandler):
                                            "agent that names itself (X-AMP-Agent-ID) "
                                            "walks 20 cents of house credit first",
                                 "priceLetter": SLOT_NARUZH + "/pismo/3464d0dd6f0b4d17",
-                                "accepts": ["eip155:8453 USDC", "bitcoin mainnet"]},
+                                "accepts": ["base USDC - tak set' zovyotsya v kanone v1, eip155:8453 - tak zhe set' v kanone v2 (tam ona i v zagalovke)", "bitcoin mainnet"]},
                             "requestBody": {
                                 "required": False,
                                 "content": {"application/json": {

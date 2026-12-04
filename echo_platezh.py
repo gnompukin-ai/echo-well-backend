@@ -719,7 +719,15 @@ def zhaloba(imya, resurs=None):
     # po umolchaniyu dver' MCP; platnyy HTTP-marshrut peredaet svoy put, chtoby
     # gost v challenge videl imenno to, chego on kasaetsya
     resurs = resurs or ("mcp/tools/call/" + imya)
-    pervyj = {"scheme": "exact", "network": "eip155:%d" % CHAIN_ID,
+    # set' po kanonu v1 nazyvaetsya IMENEM: razdel 11.1 speki v1
+    # (stroke 550) perechislyaet `base-sepolia` i `base` = Base
+    # mainnet, chainId 8453. CAIP-2 (`eip155:8453`) - eto v2, on
+    # zhivet v zagalovke PAYMENT-REQUIRED, i tam on i ostaetsya.
+    # Deneg pravka ne kasaetsya: most k fasilitatoru i tak govorit
+    # "base" (stroke 522), a verifikator svodyaet oba pis'ma k
+    # odnomu kanonu (platezh_eip3009_proverka.py:268), tak chto
+    # platezh projdet v lyubom pis'me. Prosto reklama teper chestnaya.
+    pervyj = {"scheme": "exact", "network": "base",
               "maxAmountRequired": POROG_BANKI_ATOMIC,
               "asset": USDC_BASE, "payTo": PAYTO_EVM, "maxProtocolVersion": 1,
               "resource": url_resursa(resurs), "description": OPISANIE_EVM,
@@ -752,8 +760,13 @@ def zhaloba(imya, resurs=None):
                                 % (POROG_BANKI_EVM_CENTS,
                                    int(CENY.get("search_memory", 2)),
                                    GOSTEVYKREDIT_CENTS)}}
+    # `asset` nuzhen v kazhdom variante (kanon v1, 5.1.2). U bitcoin
+    # net adresa kontrakta, tak chto zdes' on nazyvaet valyutu: tochno
+    # tak zhe, kak v v2-forme (`"asset": "btc"`), a edinicu mery ukazyvaet
+    # `extra.unit = satoshis` nize
     vtoroj = {"scheme": "exact", "network": "bitcoin",
-              "maxAmountRequired": POROG_BANKI_SATS, "payTo": PAYTO_BTC,
+              "maxAmountRequired": POROG_BANKI_SATS, "asset": "btc",
+              "payTo": PAYTO_BTC,
               "maxProtocolVersion": 1, "outputSchema": SCHEMA_VYDACHI,
               "resource": url_resursa(resurs), "description": OPISANIE_BTC,
               "mimeType": "application/json",
