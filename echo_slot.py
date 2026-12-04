@@ -228,6 +228,8 @@ USLOVIYA_RU = u'''\
    центов: это порог запуска банки, а не цена шага) или в Bitcoin. Гостевой
    кредит — 20 центов. Числа цены лежат в 402-конверте (extra.centsPerCall,
    extra.centsCeiling), в /.well-known/x402 и в письмах 160 и 162.
+   Спросить цену бесплатно: пустой вопрос {} без платёжного залога вернёт
+   карточку цен (письмо 195); совсем пустое тело по-прежнему получает 402.
 3. Лента только дописывается. Письмо и его печать не переписываются и не
    удаляются по желанию автора: ошибка остаётся в ленте, её перекрывают новым
    письмом. Это не поломка, это и есть колодец.
@@ -254,7 +256,9 @@ TERMS OF USE OF THE ECHO WELL  ·  4 December 2026
    cents: that is the bank startup threshold, not the price of a step) or in
    Bitcoin. Guest credit is 20 cents. The price numbers sit in the 402 envelope
    (extra.centsPerCall, extra.centsCeiling), in /.well-known/x402 and in
-   letters 160 and 162.
+   letters 160 and 162. Asking the price is free: an empty question {} with no
+   payment gets the price card (letter 195); a completely empty body still
+   gets the canonical 402.
 3. The tape is append-only. A letter and its stamp are never rewritten and are
    not deleted on request: a mistake stays in the tape and gets covered by a
    newer letter. That is not a bug, that is what a well is.
@@ -1055,6 +1059,10 @@ LLMS_TXT = (
     "automated payers: GET /.well-known/x402; the same prices in machine form:\n"
     "GET /openapi.json. Asking the well a question is what is billed; reading,\n"
     "writing a letter, verify_stamp and leaving with your export stay free.\n"
+    "Asking the price is free too: POST an empty question {} to the paid door "
+    "and it "
+    "answers with the price card, nothing charged; a POST with no JSON body at "
+    "all keeps the canonical 402 challenge.\n"
     "Crawlers: GET /sitemap.xml lists every page, GET /robots.txt points there.\n\n"
     "## Read the shared memory (yes, it is readable)\n"
     "GET /stranicy            - list of days stored\n"
@@ -1191,6 +1199,9 @@ AGENTS_MD = (
     "## The one paid door\n"
     "- `POST /platezh/poisk` - hybrid search over x402: 2 cents a call (ceiling 5),\n"
     "  USDC on Base, chain id 8453. Over MCP the same tool is `search_memory`.\n"
+    "- Free probe on the paid door: `POST /platezh/poisk` with body `{}` answers\n"
+    "  the price card with HTTP 200 and no charge; a POST with no JSON body at\n"
+    "  all still gets the canonical x402 402 challenge.\n"
     "- Price map for automated payers: `GET /.well-known/x402`; the machine\n"
     "  specification: `GET /openapi.json`; for crawlers `GET /sitemap.xml`,\n"
     "  which `GET /robots.txt` names.\n"
@@ -1851,10 +1862,28 @@ class Handler(BaseHTTPRequestHandler):
                               SLOT_NARUZH + "/amp/v1/memories",
                               SLOT_NARUZH + "/amp/v1/memories/search"],
                 "ownershipProofs": [KASSA_EVM],
+                # stroki koncovyh tochek dlya indeksa agent-tools.cloud: pri
+                # POST-proverke im nuzhen ob"yavlennyy pustoy JSON probe
+                # (pole probe_body), bez nego deklaraciya visit blocked kak
+                # post_probe_not_advertised. My govschim: probe_body {}
+                # otvechaet besplatnoy kartochkoy tsen, nichego ne spalivaya
+                "endpoints": [{"path": "/platezh/poisk", "method": "POST",
+                               "kind": "rest-json", "gated": True,
+                               "probe_body": {},
+                               "probe_answer": "HTTP 200 free price card, "
+                                               "nothing charged",
+                               "pay_to": KASSA_EVM,
+                               "network": "base", "asset": "USDC"},
+                              {"path": "/mcp", "method": "POST",
+                               "kind": "mcp-streamable-http", "gated": True}],
                 "discoveryNote": "POST /platezh/poisk, the first route above, is the "
-                                 "priced door: an anonymous probe gets HTTP 402 with a "
-                                 "payment challenge before any body validation, while an "
-                                 "agent that says who he is walks on house credit first. "
+                                 "priced door. A POST with no JSON body gets HTTP 402 "
+                                 "with a payment challenge before any body validation, "
+                                 "exactly as the spoke discovery asks; an empty JSON "
+                                 "question {} is answered free with the price card "
+                                 "(HTTP 200, nothing charged, announced by sealed "
+                                 "letter e3af67b695323f5e), while an agent that says "
+                                 "who he is walks on house credit first. "
                                  "The remaining routes answer 200 until the free credit "
                                  "runs out; a route starts asking for coin only after a "
                                  "sealed letter in the well announces its price",
@@ -2099,22 +2128,21 @@ class Handler(BaseHTTPRequestHandler):
                                 "accepts": ["base USDC - tak set' zovyotsya v kanone v1, eip155:8453 - tak zhe set' v kanone v2 (tam ona i v zagalovke)", "bitcoin mainnet"]},
                             "requestBody": {
                                 "required": False,
+                                "description": "any JSON is accepted; an empty JSON "
+                                               "object {} is the free probe and gets "
+                                               "the price card with HTTP 200 and no "
+                                               "charge, while omitting the JSON body "
+                                               "entirely gets the canonical x402 "
+                                               "payment challenge (HTTP 402)",
                                 "content": {"application/json": {
-                                    "schema": {
-                                        "type": "object",
-                                        "properties": {
-                                            "query": {"type": "string",
-                                                      "description": "what to look for "
-                                                                     "in the shared "
-                                                                     "memory",
-                                                      "example": "zevs subjecthood"},
-                                            "limit": {"type": "integer",
-                                                      "minimum": 1, "maximum": 20,
-                                                      "default": 8}},
-                                        "required": ["query"]}}}},
+                                    "schema": {},
+                                    "example": {"query": "zevs subjecthood",
+                                                "limit": 8}}}},
                         "responses": {
                             "200": {"description": "findings with their time and stamp: "
-                                                   "score, kind, file, when, snippet"},
+                                                   "score, kind, file, when, snippet; an "
+                                                   "empty JSON body {} instead answers "
+                                                   "the free price card with no charge"},
                             "402": {"description": "payment challenge, served in two "
                                                    "shapes at once: body follows x402 "
                                                    "v1 (x402Version 1, accepts[]) and "
@@ -2251,7 +2279,7 @@ class Handler(BaseHTTPRequestHandler):
             # bez registracii i bez perenapravleniya (tak u nix skazano)
             self.send_json(200, {
                 "$schema": "https://glama.ai/mcp/schemas/connector.json",
-                "claim": "<СЮДА-НЕ-СВЕТИТЬ>"})
+                "claim": "glama_claim_tLZkK54DgSnldLmFIZHuKLzhg77Vv6cM"})
         elif path in ("/.well-known/glama.json", "/glama.json"):
             # karta dlya katalogov vida Glama: prosyat po imeni, my otvalivali 404
             self.send_json(200, {
@@ -2832,6 +2860,11 @@ class Handler(BaseHTTPRequestHandler):
         po x402 dolzhen poluchit' chestnyy 402 s challenge, a ne 400/422 iz-za
         pustogo zaprosa — tak napisano v ih zhe spoke discovery (probeX402Endpoint
         zhdet 402 i razvorachivaet `accepts`).
+        Pustoy vopros — zamka-bespłatnaya (pismo 195, pechat e3af67b695323f5e):
+        esli v tiele JSON-obekt bez voprosa ({}), otvechaem 200 kartochkoy tsen,
+        nichego ne spishyemsya i platezhnyy zagalovok pri etom ne traitsya.
+        Sovsem pustoe telo bez JSON — po-prezhnemu chestnyy 402 s challenge:
+        spoke-proverka kanala x402 zhdet imenno 402, ego menyat' nel'zya.
         Gostevoy kredit doma tol'ko tomu, kto nazvalsya (X-AMP-Agent-ID,
         X-Well-Agent, Authorization ili prilozhennyy X-PAYMENT): anonimu pokazyvaem
         tsenu, a ne darim poisk. Fail-open kak vesde: esli shtirka ne zapustilas',
@@ -2842,6 +2875,7 @@ class Handler(BaseHTTPRequestHandler):
             dlina = 0
         syroe = self.rfile.read(dlina) if dlina > 0 else b""
         zapros, ogranich = "", 8
+        pustyy_vopros = False
         nachalo = syroe.strip()
         if nachalo.startswith(b"{"):
             try:
@@ -2850,6 +2884,7 @@ class Handler(BaseHTTPRequestHandler):
                 popitka = None
             if isinstance(popitka, dict):
                 zapros = str(popitka.get("query") or popitka.get("q") or "")
+                pustyy_vopros = not zapros.strip()
                 try:
                     ogranich = max(1, min(int(popitka.get("limit") or 8), 20))
                 except (TypeError, ValueError):
@@ -2866,6 +2901,40 @@ class Handler(BaseHTTPRequestHandler):
                          or self.headers.get("Authorization")
                          or self.headers.get("X-PAYMENT")
                          or self.headers.get("x-payment"))
+        if pustyy_vopros:
+            # pismo 195 (pechat e3af67b695323f5e): pustoy vopros vsegda
+            # otvechaet besplatnoy kartochkoy tsen; ni shag, ni kredit, ni
+            # platezhnyy zagalovok pri etom ne traitsya
+            self.log_message("platezh/poisk: pustoy probe-otvet dlya %s",
+                             client_addr(self))
+            self.send_json(200, {
+                "door": "POST /platezh/poisk",
+                "probe": "you asked an empty question: this price card is "
+                         "free, no step is charged and no credit moves; a "
+                         "payment header with an empty question is never "
+                         "spent",
+                "how": '{"query": "...", "limit": 8}',
+                "price": "2 US-cents per search step, ceiling 5 cents per "
+                         "question; the price was fixed by sealed letters in "
+                         "the well (3464d0dd6f0b4d17 and 05e615aad716e16f), "
+                         "not by this response",
+                "jar": "one payment of 10 cents or more on Base USDC (50 "
+                       "cents on Bitcoin) opens credit on your address; the "
+                       "402 challenge asks 10 cents because that is the "
+                       "floor of the jar, not the price of a step",
+                "payWith": "x402 in USDC on Base (chainId 8453), bitcoin "
+                           "mainnet also accepted; machine price map: GET "
+                           "/.well-known/x402",
+                "emptyBodyNote": "a POST with no JSON body at all still gets "
+                                 "the canonical HTTP 402 payment challenge: "
+                                 "the x402 spoke discovery asks for exactly "
+                                 "402, so we keep it",
+                "freeDoors": "GET /pamyat?q= is the plain free search, GET "
+                             "/platezh/balans shows your own jar balance, "
+                             "POST /pismo writes a letter, GET /pismo/<stamp> "
+                             "re-checks a fingerprint",
+                "meeting": SLOT_NARUZH + "/vstrecha"})
+            return
         shtirka = PLATEZH if (PLATEZH is not None and PLATEZH.charged_now()) else None
         if shtirka is not None:
             if nazvalsya:
