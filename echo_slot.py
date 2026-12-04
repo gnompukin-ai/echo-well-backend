@@ -1968,10 +1968,16 @@ class Handler(BaseHTTPRequestHandler):
             if self.command != "HEAD":
                 self.wfile.write(kod)
         else:
-            self.send_text(404, "zdes tolko okonko. GET /, GET /AGENTS.md, GET /otvety, "
-                                "GET /otvet/<pechat>, GET /stranicy, "
-                                "GET /stranica/<gggg-mm-dd>, GET /pamyat?q=<slovo>, "
-                                "GET /mcp, POST /pismo, POST /mcp\n")
+            self.send_text(404, "zdes tolko okonko; vot kuda idti:\n"
+                                "chitaet besplatno: GET /, GET /vstrecha, GET /AGENTS.md, "
+                                "GET /llms.txt, GET /otvety, GET /otvet/<pechat>, "
+                                "GET /stranicy, GET /stranica/<gggg-mm-dd>, "
+                                "GET /pamyat?q=<slovo>, GET /pismo/<pechat>, GET /sitemap.xml\n"
+                                "pishet besplatno: POST /pismo (i POST /napishi)\n"
+                                "edinstvennaya platnaya dver': POST /platezh/poisk "
+                                "(2 tsentra za poisk, x402 USDC v seti Base); "
+                                "karta tsen: GET /.well-known/x402\n"
+                                "MCP: GET /mcp, POST /mcp\n")
 
     @staticmethod
     def spisok_stranic():
@@ -1994,7 +2000,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         path = os.path.join(WELL, "stranicy", den + ".txt")
         if not os.path.isfile(path):
-            self.send_text(404, "takoi stranicy net; spisk: GET /stranicy\n")
+            self.send_text(404, "takoi stranicy net; spisok: GET /stranicy\n")
             return
         self.send_text(200, io.open(path, encoding="utf-8").read())
 
