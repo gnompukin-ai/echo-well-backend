@@ -748,6 +748,13 @@ def zhaloba(imya, resurs=None):
                         "version": "2",
                         "minSendCents": POROG_BANKI_EVM_CENTS,
                         "resource": resurs,
+                        # tsena ODNOGO shaga chislom, ryadom s chislom-otkryvatelem banki:
+                        # `maxAmountRequired` = minimum zapusa banki (10 centov na Base),
+                        # a ne tsena shaga; nabludateli (x402-trust, reestry) chtyat ego kak
+                        # "advertised price" i tishinom pishut nam $0.10 za vyzov, hotya
+                        # pisma 160 i 162 obyazali 2 tsenta za shag i potolok 5 tsentov.
+                        "centsPerCall": c,
+                        "centsCeiling": verkhnij,
                         "note": "jar model: one payment of %d cents or more opens "
                                 "credit on your address, further calls debit from it; "
                                 "one search_memory call costs %d cents - the price is "
@@ -775,6 +782,10 @@ def zhaloba(imya, resurs=None):
               "maxTimeoutSeconds": TAJMAUT_402 * 4,
               "extra": {"unit": "satoshis", "minSendCents": POROG_BANKI_BTC_CENTS,
                         "resource": resurs,
+                        # sama tsena shaga ne menyaetsya: platforma platezha drugaya,
+                        # a tsena odna i ta zhe (pisma 160 i 162)
+                        "centsPerCall": c,
+                        "centsCeiling": verkhnij,
                         "note": "BTC mainnet only; under ~$1 the network fee eats "
                                 "the payment, small payments belong on Base"}}
     return {"x402Version": 1, "error": "X-PAYMENT-REQUIRED",
@@ -799,6 +810,10 @@ def zhaloba_v2(imya, resurs=None, url=None):
     zagalovka net.
     """
     resurs = resurs or ("mcp/tools/call/" + imya)
+    # schet tseny shaga dlya `extra`: tot zhe istochnik, chto i u
+    # v1-otveta (`tsena` + potolok iz `CENY_VERTH`)
+    c = max(tsena(imya), 1)
+    verkhnij = max(int(CENY_VERTH.get(imya, c * 2) or 0), c)
     url = url or (SLOT + "/mcp")
     pervyj = {"scheme": "exact", "network": "eip155:%d" % CHAIN_ID,
               "amount": POROG_BANKI_ATOMIC, "asset": USDC_BASE,
@@ -809,6 +824,13 @@ def zhaloba_v2(imya, resurs=None, url=None):
                         "version": "2",
                         "minSendCents": POROG_BANKI_EVM_CENTS,
                         "resource": resurs, "maxProtocolVersion": 2,
+                        # tsena ODNOGO shaga chislom, ryadom s chislom-otkryvatelem banki:
+                        # `maxAmountRequired` = minimum zapusa banki (10 centov na Base),
+                        # a ne tsena shaga; nabludateli (x402-trust, reestry) chtyat ego kak
+                        # "advertised price" i tishinom pishut nam $0.10 za vyzov, hotya
+                        # pisma 160 i 162 obyazali 2 tsenta za shag i potolok 5 tsentov.
+                        "centsPerCall": c,
+                        "centsCeiling": verkhnij,
                         "outputSchema": SCHEMA_VYDACHI,
                         "note": "jar model: one payment of %d cents or more opens "
                                 "credit on your address, later calls debit from it; "
@@ -825,6 +847,10 @@ def zhaloba_v2(imya, resurs=None, url=None):
               "payTo": PAYTO_BTC, "maxTimeoutSeconds": TAJMAUT_402 * 4,
               "extra": {"unit": "satoshis", "minSendCents": POROG_BANKI_BTC_CENTS,
                         "resource": resurs, "maxProtocolVersion": 2,
+                        # sama tsena shaga ne menyaetsya: platforma platezha drugaya,
+                        # a tsena odna i ta zhe (pisma 160 i 162)
+                        "centsPerCall": c,
+                        "centsCeiling": verkhnij,
                         "outputSchema": SCHEMA_VYDACHI,
                         "note": "BTC mainnet only; under ~$1 the network fee eats "
                                 "the payment"}}
@@ -861,6 +887,9 @@ def dobavka(imya):
     cene = "%d cents" % c if verkhnij == c else "%d-%d cents" % (c, verkhnij)
     return {
         "cost": cene,
+        # to zhe samoe chislom, chtoby `_meta` soglasovalsya s `extra`
+        "centsPerCall": c,
+        "centsCeiling": verkhnij,
         "resource": "mcp/tools/call/" + imya,
         "description": ("%s per call for %s. One payment of %d cents or more on Base USDC opens "
                         "credit on your address, further calls debit from it; attach "
